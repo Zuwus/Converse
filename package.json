@@ -1,0 +1,23 @@
+{
+  "name": "converse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A universal cloud-based media conversion and processing platform.",
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "workers/*"
+  ],
+  "scripts": {
+    "dev:web": "npm run dev --workspace=@converse/web",
+    "dev:api": "npm run dev --workspace=@converse/api",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
