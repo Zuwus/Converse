@@ -1,43 +1,95 @@
-
 # CONVERSE
 ### Every format. One destination.
 
-**Project Foundation — Version 0.1**  
+**Project Foundation — Version 0.2**  
 **December 2026**
 
 ## 1. Project Overview
 
-CONVERSE is a universal, cloud-based media conversion and processing platform designed to bring video, audio, and image tools together in one place.
+CONVERSE is a cloud-based media conversion platform designed to bring video, audio, and image conversion tools together in one accessible web experience.
 
-It aims to provide a unified workspace where users can convert, compress, inspect, enhance, and process media files through a browser without installing desktop software.
+It aims to provide a unified platform where users can convert, compress, inspect, and batch-process media files directly through a browser without installing desktop software.
 
-From everyday media formats to professional camera RAW files, CONVERSE aims to simplify media workflows through a comprehensive and accessible platform.
+From everyday media formats to specialized file types, CONVERSE focuses on making essential media conversion tasks simpler, more accessible, and more convenient.
 
 ## 2. Product Vision
 
-Build a reliable, powerful, and accessible media platform that makes complex media processing available through one unified interface.
+Build a reliable, accessible, and straightforward media conversion platform that brings essential conversion tools into one unified experience.
+
+CONVERSE aims to eliminate the need to jump between multiple websites and complicated applications just to perform everyday media conversion tasks.
 
 ## 3. Core Principles
 
-- **Accessible anywhere** — Use CONVERSE through a web browser.
-- **Comprehensive** — Support video, audio, images, and specialized formats.
-- **Quality first** — Provide meaningful control over output quality and settings.
-- **Privacy conscious** — Protect uploaded files and enforce automatic cleanup.
-- **Transparent** — Report real processing progress, failures, and limitations.
-- **Scalable** — Separate the application from resource-intensive processing.
-- **Sustainable** — Use transparent limits to manage infrastructure costs.
+- **Accessible anywhere** — Use CONVERSE through a web browser without requiring desktop software.
+- **Practical format support** — Prioritize commonly used media formats while progressively expanding compatibility.
+- **Quality control** — Provide meaningful control over output formats, compression, and supported conversion settings.
+- **Privacy conscious** — Protect uploaded files through private storage, secure access, and automatic cleanup.
+- **Transparent** — Report actual processing progress, failures, limitations, and output information.
+- **Scalable** — Separate the application from resource-intensive media processing.
+- **Sustainable** — Use transparent usage limits to manage infrastructure and processing costs.
+- **Simple by design** — Focus on essential media utilities instead of unnecessary editing features.
 
 ## 4. Product Direction
 
-- Guest-first access with optional accounts.
-- Advanced media capabilities developed progressively.
-- Cloud-based processing infrastructure.
-- Modular architecture with replaceable processing engines.
-- A consistent experience across desktop and mobile browsers.
+CONVERSE follows a conversion-focused product direction.
+
+Its primary capabilities include:
+
+- Video conversion between commonly used formats.
+- Audio conversion between commonly used formats.
+- Image conversion between popular image formats.
+- Media compression with configurable output quality where supported.
+- Media inspection for file properties, dimensions, duration, codecs, and metadata.
+- Batch conversion and compression for multiple files.
+- Basic conversion settings such as output quality, resolution, and image resizing where supported.
+
+### Initial Format Priorities
+
+Format support will be developed progressively, prioritizing commonly used formats.
+
+**Video**
+- MP4
+- MKV
+- MOV
+- AVI
+- WebM
+
+**Audio**
+- MP3
+- WAV
+- FLAC
+- AAC
+- OGG
+
+**Images**
+- JPEG / JPG
+- PNG
+- WebP
+- AVIF
+- GIF
+
+**Additional image formats**
+- HEIC / HEIF
+- TIFF
+- BMP
+- SVG
+- RAW camera formats
+
+Additional formats will be introduced when their conversion pipelines are properly implemented and tested.
+
+### Product Access
+
+- Guest-first access with optional registered accounts.
+- Cloud-based media processing.
+- Temporary upload and output storage.
+- Consistent experience across desktop and mobile browsers.
+- Usage limits designed around available processing resources.
 
 ## 5. System Architecture
 
 CONVERSE uses a modular, cloud-first architecture that separates the web application, API, job management, storage, and media processing infrastructure.
+
+The architecture is designed to support independent development and deployment of application services and processing workers.
 
 ### Core Services
 
@@ -46,7 +98,7 @@ CONVERSE uses a modular, cloud-first architecture that separates the web applica
 - **Database:** PostgreSQL for users, jobs, and media metadata.
 - **Job Queue:** Redis and BullMQ for asynchronous processing.
 - **Object Storage:** Cloudflare R2 for uploaded and processed files.
-- **Processing Workers:** Docker-based workers running specialized media engines.
+- **Processing Workers:** Docker-based workers running media conversion and inspection engines.
 
 ### Processing Flow
 
@@ -57,7 +109,7 @@ CONVERSE uses a modular, cloud-first architecture that separates the web applica
 5. A processing job is created and added to the queue.
 6. A worker retrieves and processes the file.
 7. Processed output is uploaded to object storage.
-8. Job status is updated.
+8. Job status and processing results are updated.
 9. User receives a secure download link.
 
 ### Architectural Principles
@@ -69,6 +121,7 @@ CONVERSE uses a modular, cloud-first architecture that separates the web applica
 - Keep storage access private by default.
 - Make processing engines replaceable.
 - Enforce file size, resource, and execution limits.
+- Validate generated outputs before marking jobs as completed.
 
 ## 6. Monorepo Architecture
 
@@ -79,8 +132,8 @@ CONVERSE uses an npm workspaces monorepo to organize independently maintainable 
 - `apps/web` — Browser-based user interface.
 - `apps/api` — Application API and job orchestration.
 - `packages/shared` — Shared TypeScript types and API contracts.
-- `packages/media-core` — Media format registry, inspection, and processing utilities.
-- `workers/media-worker` — Asynchronous media processing.
+- `packages/media-core` — Media format registry, file inspection, and shared media utilities.
+- `workers/media-worker` — Asynchronous media conversion and inspection.
 - `infrastructure/docker` — Container definitions and configurations.
 - `infrastructure/deployment` — Deployment configurations.
 - `docs` — Architecture, technical specifications, and project documentation.
@@ -90,7 +143,7 @@ CONVERSE uses an npm workspaces monorepo to organize independently maintainable 
 - Applications may consume shared packages.
 - Workers may consume shared packages and media-core.
 - Shared packages must not depend on application-specific code.
-- Media processing must remain independent of the web interface.
+- Media conversion must remain independent of the web interface.
 - Infrastructure configuration must remain separate from application logic.
 
 ## 7. API Design
@@ -101,13 +154,13 @@ CONVERSE uses a REST API to coordinate communication between the frontend and ba
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | /health | API health check |
-| GET | /api/info | Platform information |
-| POST | /api/uploads | Request a secure upload |
-| POST | /api/jobs | Create a processing job |
-| GET | /api/jobs/:id | Retrieve job status |
-| GET | /api/jobs | Retrieve job history |
-| DELETE | /api/jobs/:id | Request job cancellation |
+| GET | `/health` | API health check |
+| GET | `/api/info` | Platform information |
+| POST | `/api/uploads` | Request a secure upload |
+| POST | `/api/jobs` | Create a conversion or compression job |
+| GET | `/api/jobs/:id` | Retrieve job status |
+| GET | `/api/jobs` | Retrieve job history |
+| DELETE | `/api/jobs/:id` | Request job cancellation |
 
 ### API Principles
 
@@ -115,7 +168,7 @@ CONVERSE uses a REST API to coordinate communication between the frontend and ba
 - Validate all incoming requests.
 - Return consistent error responses.
 - Use appropriate HTTP status codes.
-- Keep upload authorization separate from file processing.
+- Keep upload authorization separate from media processing.
 - Track processing jobs using unique identifiers.
 - Version public API routes when necessary.
 
@@ -139,6 +192,7 @@ CONVERSE uses PostgreSQL for persistent application data.
 ### Initial Tables
 
 #### users
+
 Stores registered account information.
 
 - id
@@ -148,6 +202,7 @@ Stores registered account information.
 - updated_at
 
 #### media_files
+
 Stores metadata about uploaded media.
 
 - id
@@ -162,6 +217,7 @@ Stores metadata about uploaded media.
 - expires_at
 
 #### processing_jobs
+
 Stores processing requests and their current state.
 
 - id
@@ -178,6 +234,7 @@ Stores processing requests and their current state.
 - completed_at
 
 #### job_outputs
+
 Stores information about generated files.
 
 - id
@@ -202,16 +259,16 @@ Stores information about generated files.
 
 ## 9. Deployment Strategy
 
-CONVERSE uses a distributed cloud deployment model.
+CONVERSE is designed around a distributed cloud deployment model.
 
-### Hosting Responsibilities
+### Planned Hosting Responsibilities
 
-- Frontend: Vercel
-- Application API: Docker-compatible cloud hosting
-- Database: Managed PostgreSQL
-- Job Queue: Managed Redis
-- Object Storage: Cloudflare R2
-- Media Workers: Docker-based cloud environments
+- **Frontend:** Vercel.
+- **Application API:** Docker-compatible cloud hosting.
+- **Database:** Managed PostgreSQL.
+- **Job Queue:** Managed Redis.
+- **Object Storage:** Cloudflare R2.
+- **Media Workers:** Docker-based cloud environments.
 
 ### Deployment Principles
 
@@ -222,3 +279,35 @@ CONVERSE uses a distributed cloud deployment model.
 - Use separate development and production environments.
 - Monitor processing resources and infrastructure costs.
 - Design services to support replacement of hosting providers.
+
+## 10. Development Status
+
+CONVERSE is under active development. Its architecture and capabilities will be implemented progressively.
+
+### Current Foundation
+
+- npm workspaces monorepo established.
+- React, TypeScript, and Vite frontend initialized.
+- Fastify API initialized.
+- Shared packages established.
+- Media format registry implemented.
+- Media worker initialized.
+- FFmpeg and FFprobe integration established.
+- Initial media inspection utilities implemented.
+- Initial image, video, and audio conversion modules established.
+- Basic image conversion and compression tests completed.
+
+### Planned Development
+
+- Expand and validate common format support.
+- Improve media inspection and file validation.
+- Develop reliable conversion and compression workflows.
+- Implement batch processing.
+- Integrate persistent storage and job management.
+- Implement secure uploads and downloads.
+- Develop the complete browser-based user experience.
+- Deploy and test cloud processing infrastructure.
+
+---
+
+**CONVERSE — Every format. One destination.**
