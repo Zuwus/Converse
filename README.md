@@ -2,24 +2,23 @@
 
 **Every format. One destination.**
 
-CONVERSE is an all-in-one, cloud-based media conversion and processing platform designed to bring video, audio, and image tools together in one unified workspace.
+CONVERSE is a cloud-based media conversion platform designed to bring video, audio, and image conversion tools together in one accessible web experience.
 
-Built around accessibility, versatility, and quality, CONVERSE aims to simplify the way people work with digital media. From converting videos into different formats and resolutions to compressing audio files and resizing images, the platform brings essential media tools into a single, intuitive web experience.
+Built around simplicity, versatility, and reliability, CONVERSE aims to make everyday media conversion easier. Whether you're changing file formats, reducing file sizes, or checking media properties, CONVERSE brings essential tools into one unified platform.
 
-### What CONVERSE aims to offer
+### What CONVERSE offers
 
-- **Video Conversion** — Convert videos across popular formats, including MP4, MKV, MOV, AVI, and WEBM, with customizable resolution, codec, and frame rate settings.
-- **Audio Conversion** — Transform audio files between MP3, WAV, FLAC, AAC, OGG, and other supported formats.
-- **Image Conversion** — Convert, resize, and compress images across PNG, JPG, WEBP, GIF, and other formats.
+- **Video Conversion** — Convert videos between popular formats such as MP4, MKV, MOV, AVI, and WEBM, with options for supported codecs and output settings.
+- **Audio Conversion** — Convert audio files between commonly used formats such as MP3, WAV, FLAC, AAC, and OGG.
+- **Image Conversion** — Convert images between popular formats, including JPEG, PNG, WebP, AVIF, and GIF, with additional format support where needed.
 - **Media Compression** — Reduce file sizes while maintaining control over output quality.
-- **Enhancement Tools** — Explore upscaling, denoising, sharpening, and other media enhancement capabilities.
-- **Batch Processing** — Process multiple files through organized conversion queues.
-- **Media Utilities** — Inspect file properties, metadata, codecs, dimensions, and other technical information.
+- **Media Inspection** — View useful file information such as format, dimensions, duration, file size, codecs, and metadata.
+- **Batch Processing** — Convert or compress multiple files through a single organized workflow.
 
-### Our Vision
+### My Vision
 
-CONVERSE is built around one simple idea: media processing shouldn't require users to jump between countless websites, deal with unnecessary paywalls, or navigate complicated interfaces just to accomplish everyday tasks.
+CONVERSE is built around one simple idea: converting media shouldn't require users to jump between multiple websites or navigate complicated tools just to accomplish everyday tasks.
 
-My goal is to create a reliable, accessible, and comprehensive media platform that makes powerful conversion tools available through a single browser-based experience.
+My goal is to build a reliable, accessible, and straightforward platform that brings essential media conversion capabilities into one place.
 
-**One platform. Countless possibilities. Every format. One destination.**
+**One platform. Multiple media types. Every format. One destination.**
