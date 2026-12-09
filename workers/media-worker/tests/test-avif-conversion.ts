@@ -1,5 +1,4 @@
-import { convertImage } from "./converters/image-converter.js";
-
+import { convertImage } from "../src/converters/image-converter.js";
 async function main() {
   const inputPath =
     "C:\\Users\\zeusg\\Downloads\\Rezza\\icons\\gmail.png";

@@ -1,4 +1,4 @@
-import { convertImage } from "./converters/image-converter.js";
+import { convertImage } from "../converters/image-converter.js";
 
 async function main() {
   const inputPath =

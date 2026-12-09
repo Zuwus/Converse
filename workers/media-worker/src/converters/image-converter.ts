@@ -1,8 +1,11 @@
 import path from "node:path";
-import { access, stat } from "node:fs/promises";
 
 import { runFFmpeg } from "./ffmpeg-runner.js";
 import { inspectMedia } from "../media-inspector.js";
+import {
+  validateInputFile,
+  validateDifferentPaths,
+} from "../validation/input-validator.js";
 
 export interface ImageConversionOptions {
   inputPath: string;
@@ -43,30 +46,9 @@ export async function convertImage(
     );
   }
 
-  try {
-    await access(options.inputPath);
+  await validateInputFile(options.inputPath, "image");
 
-    const inputStats = await stat(options.inputPath);
-
-    if (!inputStats.isFile()) {
-      throw new Error("Input path is not a file.");
-    }
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message === "Input path is not a file."
-    ) {
-      throw error;
-    }
-
-    throw new Error(`Input image does not exist: ${options.inputPath}`);
-  }
-
-  if (
-    path.resolve(options.inputPath) === path.resolve(options.outputPath)
-  ) {
-    throw new Error("Input and output paths must be different.");
-  }
+  validateDifferentPaths(options.inputPath, options.outputPath);
 
   const inspection = await inspectMedia(options.inputPath);
 

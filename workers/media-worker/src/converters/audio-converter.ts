@@ -1,5 +1,8 @@
-import path from "node:path";
-import { access, stat } from "node:fs/promises";
+
+import {
+  validateInputFile,
+  validateDifferentPaths,
+} from "../validation/input-validator.js";
 
 import { runFFmpeg } from "./ffmpeg-runner.js";
 import { inspectMedia } from "../media-inspector.js";
@@ -17,30 +20,9 @@ export interface AudioConversionOptions {
 export async function convertAudio(
   options: AudioConversionOptions,
 ): Promise<void> {
-  try {
-    await access(options.inputPath);
+  await validateInputFile(options.inputPath, "audio");
 
-    const inputStats = await stat(options.inputPath);
-
-    if (!inputStats.isFile()) {
-      throw new Error("Input path is not a file.");
-    }
-  } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message === "Input path is not a file."
-    ) {
-      throw error;
-    }
-
-    throw new Error(`Input audio does not exist: ${options.inputPath}`);
-  }
-
-  if (
-    path.resolve(options.inputPath) === path.resolve(options.outputPath)
-  ) {
-    throw new Error("Input and output paths must be different.");
-  }
+  validateDifferentPaths(options.inputPath, options.outputPath);
 
   if (
     options.bitrate !== undefined &&
