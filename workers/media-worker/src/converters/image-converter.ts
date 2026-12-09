@@ -1,13 +1,14 @@
-
 import path from "node:path";
-import { access } from "node:fs/promises";
+import { access, stat } from "node:fs/promises";
 
 import { runFFmpeg } from "./ffmpeg-runner.js";
+import { inspectMedia } from "../media-inspector.js";
 
 export interface ImageConversionOptions {
   inputPath: string;
   outputPath: string;
   quality?: number;
+  overwrite?: boolean;
 }
 
 const SUPPORTED_IMAGE_FORMATS = [
@@ -22,30 +23,68 @@ const SUPPORTED_IMAGE_FORMATS = [
   ".avif",
 ];
 
+const SUPPORTED_INPUT_FORMATS = SUPPORTED_IMAGE_FORMATS;
+
 export async function convertImage(
   options: ImageConversionOptions,
 ): Promise<void> {
-  const extension = path.extname(options.outputPath).toLowerCase();
+  const inputExtension = path.extname(options.inputPath).toLowerCase();
+  const outputExtension = path.extname(options.outputPath).toLowerCase();
 
-  // Validate output format
-  if (!SUPPORTED_IMAGE_FORMATS.includes(extension)) {
+  if (!SUPPORTED_INPUT_FORMATS.includes(inputExtension)) {
     throw new Error(
-      `Unsupported image output format: ${extension || "unknown"}`,
+      `Unsupported image input format: ${inputExtension || "unknown"}`,
     );
   }
 
-  // Validate input file
+  if (!SUPPORTED_IMAGE_FORMATS.includes(outputExtension)) {
+    throw new Error(
+      `Unsupported image output format: ${outputExtension || "unknown"}`,
+    );
+  }
+
   try {
     await access(options.inputPath);
-  } catch {
-    throw new Error(
-      `Input image does not exist: ${options.inputPath}`,
-    );
+
+    const inputStats = await stat(options.inputPath);
+
+    if (!inputStats.isFile()) {
+      throw new Error("Input path is not a file.");
+    }
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "Input path is not a file."
+    ) {
+      throw error;
+    }
+
+    throw new Error(`Input image does not exist: ${options.inputPath}`);
+  }
+
+  if (
+    path.resolve(options.inputPath) === path.resolve(options.outputPath)
+  ) {
+    throw new Error("Input and output paths must be different.");
+  }
+
+  const inspection = await inspectMedia(options.inputPath);
+
+  const hasImageStream = inspection.streams.some(
+    (stream) =>
+      stream.codec_type === "video" &&
+      Number.isFinite(stream.width) &&
+      Number.isFinite(stream.height) &&
+      stream.width! > 0 &&
+      stream.height! > 0,
+  );
+
+  if (!hasImageStream) {
+    throw new Error("Input file does not contain a valid image stream.");
   }
 
   const args: string[] = [];
 
-  // Validate and apply quality
   if (options.quality !== undefined) {
     if (
       !Number.isFinite(options.quality) ||
@@ -57,20 +96,26 @@ export async function convertImage(
       );
     }
 
-    if (extension === ".webp") {
+    if (outputExtension === ".webp") {
       args.push("-quality", String(options.quality));
-    } else if (extension === ".jpg" || extension === ".jpeg") {
+    } else if (
+      outputExtension === ".jpg" ||
+      outputExtension === ".jpeg"
+    ) {
       const jpegQuality = Math.max(
         2,
         Math.round(((100 - options.quality) * 29) / 99 + 2),
       );
 
       args.push("-q:v", String(jpegQuality));
+    } else {
+      throw new Error(
+        `Quality adjustment is not yet supported for ${outputExtension}.`,
+      );
     }
   }
 
-  // PNG lossless compression
-  if (extension === ".png") {
+  if (outputExtension === ".png") {
     args.push("-compression_level", "9");
   }
 
@@ -78,5 +123,6 @@ export async function convertImage(
     inputPath: options.inputPath,
     outputPath: options.outputPath,
     arguments: args,
+    overwrite: options.overwrite,
   });
 }
