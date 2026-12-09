@@ -9,6 +9,7 @@ import {
   SUPPORTED_AUDIO_CODECS,
   SUPPORTED_VIDEO_CODECS,
 } from "./supported-formats.js";
+import type { ConversionLifecycleHooks } from "./supported-formats.js";
 
 export interface VideoConversionOptions {
   inputPath: string;
@@ -34,6 +35,7 @@ const SUPPORTED_PRESETS = [
 
 export async function convertVideo(
   options: VideoConversionOptions,
+  lifecycle: ConversionLifecycleHooks = {},
 ): Promise<void> {
   validateDifferentPaths(options.inputPath, options.outputPath);
   const outputExtension = validateOutputFormat(options.outputPath, "video");
@@ -71,6 +73,7 @@ export async function convertVideo(
   }
 
   await validateInputFile(options.inputPath, "video");
+  lifecycle.onValidated?.();
 
   const args: string[] = [];
   const videoCodec = options.videoCodec ?? (outputExtension === ".3gp" ? "mpeg4" : undefined);

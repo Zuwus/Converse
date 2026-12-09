@@ -26,3 +26,7 @@ export const SUPPORTED_VIDEO_CODECS = [
 ] as const;
 
 export type ConversionMediaType = keyof typeof CONVERSION_FORMATS;
+
+export interface ConversionLifecycleHooks {
+  onValidated?: () => void;
+}

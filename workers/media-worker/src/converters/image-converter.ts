@@ -4,6 +4,7 @@ import {
   validateDifferentPaths,
   validateOutputFormat,
 } from "../validation/input-validator.js";
+import type { ConversionLifecycleHooks } from "./supported-formats.js";
 
 export interface ImageConversionOptions {
   inputPath: string;
@@ -14,6 +15,7 @@ export interface ImageConversionOptions {
 
 export async function convertImage(
   options: ImageConversionOptions,
+  lifecycle: ConversionLifecycleHooks = {},
 ): Promise<void> {
   validateDifferentPaths(options.inputPath, options.outputPath);
   const outputExtension = validateOutputFormat(options.outputPath, "image");
@@ -59,6 +61,7 @@ export async function convertImage(
   }
 
   await validateInputFile(options.inputPath, "image");
+  lifecycle.onValidated?.();
 
   await runFFmpeg({
     inputPath: options.inputPath,

@@ -5,7 +5,28 @@ export type ProcessingStatus =
   | "inspecting"
   | "processing"
   | "completed"
-  | "failed";
+  | "failed"
+  | "cancelled";
+
+export type ProcessingBatchStatus =
+  | "queued"
+  | "processing"
+  | "completed"
+  | "partial_failure"
+  | "failed"
+  | "cancelled";
+
+export const MEDIA_PROCESSING_QUEUE = "converse-media-processing";
+
+export interface MediaProcessingJobPayload {
+  jobId: string;
+}
+
+export interface JobSubmissionItem {
+  sourceFileId: string;
+  outputFormat: string;
+  settings?: Record<string, unknown>;
+}
 
 export interface MediaFile {
   id: string;

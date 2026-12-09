@@ -1,41 +1,33 @@
-import Fastify from "fastify";
-import type { MediaType, ProcessingStatus } from "@converse/shared";
+import { pathToFileURL } from "node:url";
+import { checkDatabaseConnection, pool } from "./db/database.js";
+import { checkRedisConnection, redisConnection } from "./redis/connection.js";
+import { buildApiServer } from "./jobs/app.js";
+import { JobRepository } from "./jobs/repository.js";
+import { mediaProcessingQueue } from "./jobs/queue.js";
 
-const app = Fastify({
-  logger: true,
+const app = buildApiServer({ repository: new JobRepository(pool), queue: mediaProcessingQueue });
+app.addHook("onClose", async () => {
+  await Promise.all([mediaProcessingQueue.close(), pool.end(), redisConnection.quit()]);
 });
 
-app.get("/health", async () => {
-  return {
-    status: "ok",
-    service: "CONVERSE API",
-    message: "The server is running!",
-  };
-});
-
-app.get("/api/info", async () => {
-  const supportedMedia: MediaType[] = ["video", "audio", "image"];
-
-  const initialStatus: ProcessingStatus = "queued";
-
-  return {
-    name: "CONVERSE",
-    version: "0.1.0",
-    supportedMedia,
-    initialStatus,
-  };
-});
-
-const start = async () => {
+// Start server
+export const start = async () => {
   try {
+    await checkDatabaseConnection();
+    app.log.info("PostgreSQL connection established.");
+
+    await checkRedisConnection();
+    app.log.info("Redis connection established.");
+
     await app.listen({
-      port: 3000,
+      port: Number(process.env.PORT ?? 3000),
       host: "0.0.0.0",
     });
   } catch (error) {
     app.log.error(error);
-    process.exit(1);
+    await app.close();
+    process.exitCode = 1;
   }
 };
 
-start();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) void start();

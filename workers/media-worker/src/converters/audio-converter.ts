@@ -6,6 +6,7 @@ import {
 
 import { runFFmpeg } from "./ffmpeg-runner.js";
 import { SUPPORTED_AUDIO_CODECS } from "./supported-formats.js";
+import type { ConversionLifecycleHooks } from "./supported-formats.js";
 
 export interface AudioConversionOptions {
   inputPath: string;
@@ -19,6 +20,7 @@ export interface AudioConversionOptions {
 
 export async function convertAudio(
   options: AudioConversionOptions,
+  lifecycle: ConversionLifecycleHooks = {},
 ): Promise<void> {
   validateDifferentPaths(options.inputPath, options.outputPath);
   validateOutputFormat(options.outputPath, "audio");
@@ -61,6 +63,7 @@ export async function convertAudio(
   }
 
   await validateInputFile(options.inputPath, "audio");
+  lifecycle.onValidated?.();
 
   const args: string[] = [];
 

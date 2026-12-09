@@ -29,3 +29,10 @@ tmp/
 temp/
 uploads/
 processed/
+storage/
+
+# Ignore environment files in the infrastructure/docker directory
+infrastructure/docker/.env
+
+# API environment
+apps/api/.env

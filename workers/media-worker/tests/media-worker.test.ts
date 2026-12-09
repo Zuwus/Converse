@@ -12,6 +12,13 @@ import { convertVideo } from "../src/converters/video-converter.js";
 import { MEDIA_CONFIG } from "../src/config.js";
 import { inspectMedia } from "../src/media-inspector.js";
 import { createMetadataSummary } from "../src/metadata-summary.js";
+import {
+  DEFAULT_BATCH_CONCURRENCY,
+  MAX_BATCH_CONCURRENCY,
+  processBatch,
+  type BatchItem,
+  type ImageConversionSettings,
+} from "../src/batch/index.js";
 
 const execute = promisify(execFile);
 const directory = await mkdtemp(path.join(os.tmpdir(), "converse-media-worker-"));
@@ -217,4 +224,185 @@ test("refuses existing outputs unless overwrite is explicit, then validates the 
 
   await convertImage({ inputPath: imageInput, outputPath: output, overwrite: true });
   assert.ok((await inspectMedia(output)).streams.some((stream) => stream.codec_type === "video"));
+});
+
+function imageBatchItem(
+  id: string,
+  outputName: string,
+  settings: ImageConversionSettings = {},
+): BatchItem {
+  return {
+    id,
+    inputPath: imageInput,
+    outputPath: path.join(directory, outputName),
+    mediaType: "image",
+    settings,
+  };
+}
+
+test("rejects empty batches, invalid concurrency, duplicate IDs, and path conflicts", async () => {
+  await assert.rejects(processBatch({ items: [] }), /at least one item/);
+  await assert.rejects(
+    processBatch({ items: [imageBatchItem("one", "limit.jpg")], concurrency: MAX_BATCH_CONCURRENCY + 1 }),
+    /concurrency must be an integer/,
+  );
+  await assert.rejects(
+    processBatch({
+      items: [imageBatchItem("same", "first.jpg"), imageBatchItem("same", "second.jpg")],
+    }),
+    /Duplicate batch item ID/,
+  );
+  await assert.rejects(
+    processBatch({
+      items: [imageBatchItem("first", "shared.jpg"), imageBatchItem("second", "shared.jpg")],
+    }),
+    /Duplicate batch output path/,
+  );
+
+  const conflictInput = path.join(directory, "input-conflict.png");
+  await writeFile(conflictInput, await readFile(imageInput));
+  await assert.rejects(
+    processBatch({
+      items: [
+        imageBatchItem("first", "input-conflict.png"),
+        {
+          id: "second",
+          inputPath: conflictInput,
+          outputPath: path.join(directory, "safe-output.jpg"),
+          mediaType: "image",
+        },
+      ],
+    }),
+    /conflicts with an input path/,
+  );
+});
+
+test("processes a single-file batch and returns a complete summary", async () => {
+  const summary = await processBatch({
+    batchId: "single-file",
+    items: [imageBatchItem("one", "batch-single.jpg", { quality: 80 })],
+  });
+
+  assert.equal(summary.batchId, "single-file");
+  assert.equal(summary.totalFiles, 1);
+  assert.equal(summary.completedCount, 1);
+  assert.equal(summary.failedCount, 0);
+  assert.equal(summary.pendingCount, 0);
+  assert.equal(summary.processingCount, 0);
+  assert.equal(summary.overallStatus, "completed");
+  assert.equal(summary.items[0]?.status, "completed");
+  assert.ok(summary.items[0]?.startedAt);
+  assert.ok(summary.items[0]?.completedAt);
+  assert.equal(DEFAULT_BATCH_CONCURRENCY, 2);
+});
+
+test("processes multiple successful tasks with bounded, configurable concurrency", async () => {
+  const events: Array<{ id: string; status: string }> = [];
+  let active = 0;
+  let maximumActive = 0;
+  const summary = await processBatch(
+    {
+      items: [
+        imageBatchItem("one", "batch-many-1.jpg"),
+        {
+          id: "two",
+          inputPath: audioInput,
+          outputPath: path.join(directory, "batch-many-2.mp3"),
+          mediaType: "audio",
+          settings: { bitrate: "96k" },
+        },
+        {
+          id: "three",
+          inputPath: videoInput,
+          outputPath: path.join(directory, "batch-many-3.mp4"),
+          mediaType: "video",
+          settings: { videoCodec: "libx264", audioCodec: "aac", preset: "ultrafast" },
+        },
+        imageBatchItem("four", "batch-many-4.webp"),
+      ],
+      concurrency: 2,
+    },
+    {
+      onItemStatusChange: (item) => {
+        events.push({ id: item.id, status: item.status });
+        if (item.status === "validating") {
+          active += 1;
+          maximumActive = Math.max(maximumActive, active);
+        } else if (item.status === "completed" || item.status === "failed") {
+          active -= 1;
+        }
+      },
+    },
+  );
+
+  assert.equal(summary.completedCount, 4);
+  assert.equal(summary.failedCount, 0);
+  assert.equal(summary.overallStatus, "completed");
+  assert.ok(maximumActive <= 2);
+  assert.equal(active, 0);
+  assert.ok(events.some((event) => event.status === "processing"));
+});
+
+test("isolates per-item failures and reports accurate mixed and failed summaries", async () => {
+  const mixed = await processBatch({
+    items: [
+      imageBatchItem("success", "batch-mixed.jpg"),
+      {
+        id: "missing",
+        inputPath: path.join(directory, "does-not-exist.png"),
+        outputPath: path.join(directory, "batch-missing.jpg"),
+        mediaType: "image",
+      },
+      {
+        id: "unsupported",
+        inputPath: path.join(directory, "camera.nef"),
+        outputPath: path.join(directory, "batch-raw.png"),
+        mediaType: "image",
+      },
+    ],
+    concurrency: 2,
+  });
+
+  assert.equal(mixed.totalFiles, 3);
+  assert.equal(mixed.completedCount, 1);
+  assert.equal(mixed.failedCount, 2);
+  assert.equal(mixed.pendingCount, 0);
+  assert.equal(mixed.processingCount, 0);
+  assert.equal(mixed.overallStatus, "partial_failure");
+  assert.equal(mixed.items[0]?.status, "completed");
+  assert.match(mixed.items[1]?.errorMessage ?? "", /does not exist/);
+  assert.match(
+    mixed.items[2]?.errorMessage ?? "",
+    /Unsupported image input format|conversion is not implemented/,
+  );
+
+  const invalidSettings = await processBatch({
+    items: [imageBatchItem("bad-settings", "batch-invalid.jpg", { quality: 120 })],
+  });
+  assert.equal(invalidSettings.failedCount, 1);
+  assert.equal(invalidSettings.overallStatus, "failed");
+  assert.match(invalidSettings.items[0]?.errorMessage ?? "", /quality must be/);
+});
+
+test("runs one worker when concurrency is set to one", async () => {
+  const events: Array<{ id: string; status: string }> = [];
+  const summary = await processBatch(
+    {
+      items: [
+        imageBatchItem("serial-one", "batch-serial-1.jpg"),
+        imageBatchItem("serial-two", "batch-serial-2.jpg"),
+      ],
+      concurrency: 1,
+    },
+    { onItemStatusChange: (item) => events.push({ id: item.id, status: item.status }) },
+  );
+
+  const firstCompleted = events.findIndex(
+    (event) => event.id === "serial-one" && event.status === "completed",
+  );
+  const secondStarted = events.findIndex(
+    (event) => event.id === "serial-two" && event.status === "validating",
+  );
+  assert.ok(firstCompleted >= 0 && firstCompleted < secondStarted);
+  assert.equal(summary.completedCount, 2);
 });

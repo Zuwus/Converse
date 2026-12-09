@@ -4,19 +4,23 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "dev": "tsx watch src/bootstrap.ts",
     "build": "tsc",
-    "start": "node dist/index.js",
-    "test": "tsx --test tests/media-worker.test.ts",
+    "start": "node dist/bootstrap.js",
+    "test": "tsx --test tests/media-worker.test.ts tests/job-processor.test.ts",
     "test:types": "tsc -p tests/tsconfig.json --noEmit"
   },
   "dependencies": {
     "@converse/media-core": "0.1.0",
     "@converse/shared": "0.1.0",
-    "dotenv": "^18.0.10"
+    "dotenv": "^18.0.10",
+    "bullmq": "^6.7.13",
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3"
   }
