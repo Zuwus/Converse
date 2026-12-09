@@ -1,11 +1,11 @@
-
 import {
   validateInputFile,
   validateDifferentPaths,
+  validateOutputFormat,
 } from "../validation/input-validator.js";
 
 import { runFFmpeg } from "./ffmpeg-runner.js";
-import { inspectMedia } from "../media-inspector.js";
+import { SUPPORTED_AUDIO_CODECS } from "./supported-formats.js";
 
 export interface AudioConversionOptions {
   inputPath: string;
@@ -20,17 +20,17 @@ export interface AudioConversionOptions {
 export async function convertAudio(
   options: AudioConversionOptions,
 ): Promise<void> {
-  await validateInputFile(options.inputPath, "audio");
-
   validateDifferentPaths(options.inputPath, options.outputPath);
+  validateOutputFormat(options.outputPath, "audio");
 
-  if (
-    options.bitrate !== undefined &&
-    !/^\d+(?:\.\d+)?k$/i.test(options.bitrate)
-  ) {
-    throw new Error(
-      "Audio bitrate must use a format such as 128k, 192k, or 320k.",
-    );
+  if (options.bitrate !== undefined) {
+    const match = /^(\d+(?:\.\d+)?)k$/i.exec(options.bitrate);
+    const bitrateKbps = match ? Number(match[1]) : Number.NaN;
+    if (!Number.isFinite(bitrateKbps) || bitrateKbps < 8 || bitrateKbps > 512) {
+      throw new Error(
+        "Audio bitrate must be between 8k and 512k, such as 128k or 320k.",
+      );
+    }
   }
 
   if (
@@ -53,15 +53,14 @@ export async function convertAudio(
     throw new Error("Audio channels must be an integer between 1 and 8.");
   }
 
-  const inspection = await inspectMedia(options.inputPath);
-
-  const hasAudioStream = inspection.streams.some(
-    (stream) => stream.codec_type === "audio",
-  );
-
-  if (!hasAudioStream) {
-    throw new Error("Input file does not contain a valid audio stream.");
+  if (
+    options.audioCodec !== undefined &&
+    !(SUPPORTED_AUDIO_CODECS as readonly string[]).includes(options.audioCodec)
+  ) {
+    throw new Error(`Unsupported audio codec: ${options.audioCodec}`);
   }
+
+  await validateInputFile(options.inputPath, "audio");
 
   const args: string[] = [];
 
@@ -86,5 +85,6 @@ export async function convertAudio(
     outputPath: options.outputPath,
     arguments: args,
     overwrite: options.overwrite,
+    mediaType: "audio",
   });
 }

@@ -1,10 +1,14 @@
 import {
   validateInputFile,
   validateDifferentPaths,
+  validateOutputFormat,
 } from "../validation/input-validator.js";
 
 import { runFFmpeg } from "./ffmpeg-runner.js";
-import { inspectMedia } from "../media-inspector.js";
+import {
+  SUPPORTED_AUDIO_CODECS,
+  SUPPORTED_VIDEO_CODECS,
+} from "./supported-formats.js";
 
 export interface VideoConversionOptions {
   inputPath: string;
@@ -31,9 +35,8 @@ const SUPPORTED_PRESETS = [
 export async function convertVideo(
   options: VideoConversionOptions,
 ): Promise<void> {
-  await validateInputFile(options.inputPath, "video");
-
   validateDifferentPaths(options.inputPath, options.outputPath);
+  const outputExtension = validateOutputFormat(options.outputPath, "video");
 
   if (
     options.crf !== undefined &&
@@ -53,29 +56,32 @@ export async function convertVideo(
     );
   }
 
-  const inspection = await inspectMedia(options.inputPath);
-
-  const hasVideoStream = inspection.streams.some(
-    (stream) =>
-      stream.codec_type === "video" &&
-      Number.isFinite(stream.width) &&
-      Number.isFinite(stream.height) &&
-      stream.width! > 0 &&
-      stream.height! > 0,
-  );
-
-  if (!hasVideoStream) {
-    throw new Error("Input file does not contain a valid video stream.");
+  if (
+    options.videoCodec !== undefined &&
+    !(SUPPORTED_VIDEO_CODECS as readonly string[]).includes(options.videoCodec)
+  ) {
+    throw new Error(`Unsupported video codec: ${options.videoCodec}`);
   }
+
+  if (
+    options.audioCodec !== undefined &&
+    !(SUPPORTED_AUDIO_CODECS as readonly string[]).includes(options.audioCodec)
+  ) {
+    throw new Error(`Unsupported audio codec: ${options.audioCodec}`);
+  }
+
+  await validateInputFile(options.inputPath, "video");
 
   const args: string[] = [];
+  const videoCodec = options.videoCodec ?? (outputExtension === ".3gp" ? "mpeg4" : undefined);
+  const audioCodec = options.audioCodec ?? (outputExtension === ".3gp" ? "aac" : undefined);
 
-  if (options.videoCodec) {
-    args.push("-c:v", options.videoCodec);
+  if (videoCodec) {
+    args.push("-c:v", videoCodec);
   }
 
-  if (options.audioCodec) {
-    args.push("-c:a", options.audioCodec);
+  if (audioCodec) {
+    args.push("-c:a", audioCodec);
   }
 
   if (options.preset) {
@@ -91,5 +97,6 @@ export async function convertVideo(
     outputPath: options.outputPath,
     arguments: args,
     overwrite: options.overwrite,
+    mediaType: "video",
   });
 }

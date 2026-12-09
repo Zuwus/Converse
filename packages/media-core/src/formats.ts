@@ -1,35 +1,22 @@
 export const SUPPORTED_FORMATS = {
   video: [
-    "mp4", "m4v", "webm", "mov", "mkv",
-    "avi", "mpeg", "mpg", "m2v", "3gp",
-    "3g2", "wmv", "flv", "ts", "mts",
-    "m2ts", "vob", "ogv", "asf",
+    "mp4", "webm", "mov", "mkv", "avi",
+    "mpeg", "3gp",
   ],
 
   audio: [
-    "mp3", "wav", "aac", "flac", "ogg",
-    "opus", "m4a", "aiff", "aif", "alac",
-    "wma", "amr", "ac3", "dts", "caf",
-    "mid", "midi", "ape", "wv",
+    "mp3", "wav", "aac", "flac",
+    "ogg", "opus", "m4a",
   ],
 
   image: [
     "jpg", "jpeg", "png", "webp", "gif",
-    "avif", "tiff", "tif", "bmp", "heic",
-    "heif", "ico", "tga", "jp2", "j2k",
-    "jxl", "psd", "dds", "exr", "hdr",
-    "ppm", "pgm", "pbm", "pnm",
+    "avif", "tiff", "bmp", "heic", "heif",
   ],
 
   raw: [
-    "nef", "nrw", "cr2", "cr3", "crw",
-    "arw", "srf", "sr2", "raf", "dng",
-    "orf", "rw2", "pef", "ptx", "srw",
-    "3fr", "ari", "bay", "cap", "dcs",
-    "dcr", "drf", "eip", "erf", "fff",
-    "gpr", "iiq", "k25", "kdc", "mdc",
-    "mef", "mos", "mrw", "obm", "qtk",
-    "rwl", "x3f",
+    "nef", "cr2", "cr3", "arw", "raf",
+    "dng", "orf", "rw2", "pef", "srw",
   ],
 } as const;
 
@@ -41,8 +28,9 @@ export type FormatCategory = keyof typeof SUPPORTED_FORMATS;
 export function isSupportedFormat(extension: string): boolean {
   const normalized = extension.toLowerCase().replace(/^\./, "");
 
-  return Object.values(SUPPORTED_FORMATS)
-    .some((formats) => (formats as readonly string[]).includes(normalized));
+  return Object.values(SUPPORTED_FORMATS).some((formats) =>
+    (formats as readonly string[]).includes(normalized),
+  );
 }
 
 export function getFormatCategory(
