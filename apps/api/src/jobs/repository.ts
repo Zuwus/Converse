@@ -11,6 +11,10 @@ export interface StoredMediaFile {
   size: number;
 }
 
+export interface PendingUpload extends StoredMediaFile {
+  uploadStatus: "pending" | "ready";
+}
+
 export interface StoredJob extends Record<string, unknown> {
   id: string;
   batchId: string;
@@ -55,10 +59,49 @@ export class JobRepository {
       mediaType: media.mediaType, size: media.size };
   }
 
+  async createPendingUpload(media: StoredMediaFile, token: string): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO media_files (id, original_name, storage_key, mime_type, media_type, file_size,
+         upload_status, upload_token_hash, upload_token_expires_at)
+       VALUES ($1,$2,$3,$4,$5,$6,'pending',$7,NOW() + INTERVAL '10 minutes')`,
+      [media.id, media.originalName, media.storageKey, media.mimeType, media.mediaType, media.size, hashToken(token)],
+    );
+  }
+
+  async getUploadForCompletion(id: string, token: string): Promise<PendingUpload | null> {
+    const result = await this.pool.query(
+      `SELECT id, original_name, storage_key, mime_type, media_type, file_size, upload_status
+       FROM media_files WHERE id=$1 AND upload_token_hash=$2
+         AND (upload_status='ready' OR (upload_status='pending' AND upload_token_expires_at > NOW()))`,
+      [id, hashToken(token)],
+    );
+    const row = result.rows[0];
+    if (!row) return null;
+    return { id: row.id, originalName: row.original_name, storageKey: row.storage_key,
+      mimeType: row.mime_type, mediaType: row.media_type, size: Number(row.file_size), uploadStatus: row.upload_status };
+  }
+
+  async completePendingUpload(id: string, token: string): Promise<boolean> {
+    const result = await this.pool.query(
+      `UPDATE media_files SET upload_status='ready', upload_token_expires_at=NULL
+       WHERE id=$1 AND upload_token_hash=$2 AND upload_status='pending' AND upload_token_expires_at > NOW()`,
+      [id, hashToken(token)],
+    );
+    return Boolean(result.rowCount);
+  }
+
+  async failPendingUpload(id: string, token: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE media_files SET upload_status='failed', upload_token_expires_at=NULL
+       WHERE id=$1 AND upload_token_hash=$2 AND upload_status='pending'`,
+      [id, hashToken(token)],
+    );
+  }
+
   async findMedia(id: string): Promise<StoredMediaFile | null> {
     const result = await this.pool.query(
       `SELECT id, original_name, storage_key, mime_type, media_type, file_size
-       FROM media_files WHERE id = $1`, [id],
+       FROM media_files WHERE id = $1 AND upload_status='ready'`, [id],
     );
     const row = result.rows[0];
     if (!row) return null;
@@ -108,11 +151,22 @@ export class JobRepository {
               j.error_message AS error, j.created_at AS "createdAt", j.updated_at AS "updatedAt",
               j.completed_at AS "completedAt", f.original_name AS "originalName",
               f.media_type AS "mediaType", f.file_size AS "sourceSize",
-              COALESCE(json_agg(json_build_object('fileName', o.file_name, 'size', o.file_size, 'storageKey', o.storage_key))
+              COALESCE(json_agg(json_build_object('fileName', o.file_name, 'size', o.file_size, 'mimeType', o.mime_type))
                 FILTER (WHERE o.id IS NOT NULL), '[]'::json) AS outputs
        FROM processing_jobs j JOIN processing_batches b ON b.id=j.batch_id
        JOIN media_files f ON f.id=j.source_file_id LEFT JOIN job_outputs o ON o.job_id=j.id
        WHERE j.id=$1 AND b.access_token_hash=$2 GROUP BY j.id, f.id`, [id, hashToken(token)],
+    );
+    return result.rows[0] ?? null;
+  }
+
+  async getAuthorizedOutput(jobId: string, token: string): Promise<{ storageKey: string; fileName: string; mimeType: string } | null> {
+    const result = await this.pool.query(
+      `SELECT o.storage_key AS "storageKey", o.file_name AS "fileName", o.mime_type AS "mimeType"
+       FROM job_outputs o JOIN processing_jobs j ON j.id=o.job_id
+       JOIN processing_batches b ON b.id=j.batch_id
+       WHERE j.id=$1 AND b.access_token_hash=$2 ORDER BY o.created_at DESC LIMIT 1`,
+      [jobId, hashToken(token)],
     );
     return result.rows[0] ?? null;
   }
@@ -171,11 +225,14 @@ export class JobRepository {
   }
 
   async addOutput(jobId: string, output: { storageKey: string; fileName: string; mimeType: string; size: number }): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO job_outputs (job_id, storage_key, file_name, mime_type, file_size)
-       VALUES ($1,$2,$3,$4,$5) ON CONFLICT (storage_key) DO UPDATE SET file_name=EXCLUDED.file_name, mime_type=EXCLUDED.mime_type, file_size=EXCLUDED.file_size`,
-      [jobId, output.storageKey, output.fileName, output.mimeType, output.size],
-    );
+    await inTransaction(this.pool, async (client) => {
+      await client.query("DELETE FROM job_outputs WHERE job_id=$1", [jobId]);
+      await client.query(
+        `INSERT INTO job_outputs (job_id, storage_key, file_name, mime_type, file_size)
+         VALUES ($1,$2,$3,$4,$5)`,
+        [jobId, output.storageKey, output.fileName, output.mimeType, output.size],
+      );
+    });
   }
 
   async cancelQueued(id: string, token: string): Promise<"cancelled" | "terminal" | "active" | "missing"> {

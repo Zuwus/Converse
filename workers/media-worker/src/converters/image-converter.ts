@@ -1,9 +1,12 @@
+import path from "node:path";
+
 import { runFFmpeg } from "./ffmpeg-runner.js";
 import {
   validateInputFile,
   validateDifferentPaths,
   validateOutputFormat,
 } from "../validation/input-validator.js";
+import { convertRawImage, isRawInputFormat } from "./raw-converter.js";
 import type { ConversionLifecycleHooks } from "./supported-formats.js";
 
 export interface ImageConversionOptions {
@@ -58,6 +61,17 @@ export async function convertImage(
 
   if ([".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff"].includes(outputExtension)) {
     args.push("-frames:v", "1");
+  }
+
+  if (isRawInputFormat(path.extname(options.inputPath).slice(1))) {
+    await convertRawImage({
+      inputPath: options.inputPath,
+      outputPath: options.outputPath,
+      outputExtension,
+      quality: options.quality,
+      overwrite: options.overwrite,
+    }, lifecycle.onValidated);
+    return;
   }
 
   await validateInputFile(options.inputPath, "image");

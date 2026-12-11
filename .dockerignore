@@ -1,0 +1,17 @@
+.git
+.vercel
+**/node_modules
+**/dist
+**/build
+**/coverage
+**/tmp
+**/temp
+**/.env
+**/.env.*
+!.env.example
+/storage
+/neon.ts
+/q
+/test-*.mp3
+/test-*.wav
+/test-*.mp4

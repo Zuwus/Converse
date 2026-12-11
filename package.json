@@ -11,7 +11,7 @@
   "scripts": {
     "dev:web": "npm run dev --workspace=@converse/web",
     "dev:api": "npm run dev --workspace=@converse/api",
-    "build": "npm run build --workspaces --if-present",
+    "build": "npm run build --workspace=@converse/shared && npm run build --workspace=@converse/media-core && npm run build --workspace=@converse/storage && npm run build --workspace=@converse/api && npm run build --workspace=@converse/web && npm run build --workspace=@converse/media-worker",
     "lint": "npm run lint --workspaces --if-present"
   },
   "engines": {
@@ -19,5 +19,9 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.18",
+    "@neon/env": "^2.1.21"
   }
 }

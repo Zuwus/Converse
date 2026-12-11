@@ -373,7 +373,7 @@ test("isolates per-item failures and reports accurate mixed and failed summaries
   assert.match(mixed.items[1]?.errorMessage ?? "", /does not exist/);
   assert.match(
     mixed.items[2]?.errorMessage ?? "",
-    /Unsupported image input format|conversion is not implemented/,
+    /Input image does not exist/,
   );
 
   const invalidSettings = await processBatch({

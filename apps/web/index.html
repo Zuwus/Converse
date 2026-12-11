@@ -4,7 +4,29 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f7f5f0" />
+    <script>
+      (() => {
+        let theme = null;
+        try {
+          theme = localStorage.getItem('converse-theme');
+        } catch {
+          // Fall through to the operating system preference.
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#171719' : '#f7f5f0';
+      })();
+    </script>
+    <meta
+      name="description"
+      content="CONVERSE is a cloud-based media conversion platform for video, audio and images."
+    />
+    <title>CONVERSE — Every format. One destination.</title>
   </head>
   <body>
     <div id="root"></div>

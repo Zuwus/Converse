@@ -28,7 +28,7 @@ export class JobRepository {
       if (!result.rows[0]) { await client.query("COMMIT"); return null; }
       const source = await client.query(
         `SELECT media_type AS "mediaType", storage_key AS "sourceStorageKey", original_name AS "originalName"
-         FROM media_files WHERE id=$1`, [result.rows[0].sourceFileId],
+         FROM media_files WHERE id=$1 AND upload_status='ready'`, [result.rows[0].sourceFileId],
       );
       if (!source.rows[0]) throw new Error("Job source file is missing.");
       const row = { id, status: "inspecting", ...result.rows[0], ...source.rows[0] } as WorkerJob;

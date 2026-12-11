@@ -97,7 +97,7 @@ The architecture is designed to support independent development and deployment o
 - **Application API:** Node.js and Fastify.
 - **Database:** PostgreSQL for users, jobs, and media metadata.
 - **Job Queue:** Redis and BullMQ for asynchronous processing.
-- **Object Storage:** Cloudflare R2 for uploaded and processed files.
+- **Object Storage:** Supabase Storage S3 API for uploaded and processed files.
 - **Processing Workers:** Docker-based workers running media conversion and inspection engines.
 
 ### Processing Flow
@@ -267,7 +267,7 @@ CONVERSE is designed around a distributed cloud deployment model.
 - **Application API:** Docker-compatible cloud hosting.
 - **Database:** Managed PostgreSQL.
 - **Job Queue:** Managed Redis.
-- **Object Storage:** Cloudflare R2.
+- **Object Storage:** Supabase Storage S3 API.
 - **Media Workers:** Docker-based cloud environments.
 
 ### Deployment Principles

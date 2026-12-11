@@ -30,9 +30,13 @@ temp/
 uploads/
 processed/
 storage/
+!packages/storage/
+!packages/storage/**
+packages/storage/dist/
 
 # Ignore environment files in the infrastructure/docker directory
 infrastructure/docker/.env
 
 # API environment
 apps/api/.env
+.neon

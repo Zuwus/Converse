@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node --env-file=.env --import tsx --watch src/server.ts",
+    "dev": "node --env-file=.env --env-file=../../.env.local --import tsx --watch src/server.ts",
     "build": "tsc",
-    "start": "node --env-file=.env dist/server.js",
+    "start": "node --env-file=.env --env-file=../../.env.local dist/server.js",
     "test": "tsx --test tests/jobs-api.test.ts",
     "test:types": "tsc -p tests/tsconfig.json --noEmit"
   },
@@ -19,6 +19,7 @@
   "dependencies": {
     "@converse/media-core": "0.1.0",
     "@converse/shared": "0.1.0",
+    "@converse/storage": "^0.1.0",
     "bullmq": "^6.7.13",
     "fastify": "^5.12.8",
     "ioredis": "^6.1.1",
