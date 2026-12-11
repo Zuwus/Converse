@@ -1,0 +1,10 @@
+warning: in the working copy of 'apps/api/package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/src/jobs/app.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/src/jobs/repository.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'apps/api/tests/jobs-api.test.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'docs/PHASE4_BACKEND.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package-lock.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'workers/media-worker/src/job-repository.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'workers/media-worker/src/queue-worker.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'workers/media-worker/tests/job-processor.test.ts', LF will be replaced by CRLF the next time Git touches it
