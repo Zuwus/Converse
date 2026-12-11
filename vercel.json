@@ -4,7 +4,6 @@
     "web": {
       "root": "apps/web",
       "framework": "vite",
-      "installCommand": "npm --prefix ../.. ci",
       "buildCommand": "npm --prefix ../.. run build --workspace=@converse/web",
       "outputDirectory": "dist"
     },
@@ -12,7 +11,6 @@
       "root": "apps/api",
       "framework": "fastify",
       "entrypoint": "src/server.ts",
-      "installCommand": "npm --prefix ../.. ci",
       "buildCommand": "npm --prefix ../.. run build --workspace=@converse/shared && npm --prefix ../.. run build --workspace=@converse/media-core && npm --prefix ../.. run build --workspace=@converse/storage && npm --prefix ../.. run build --workspace=@converse/api"
     }
   },
